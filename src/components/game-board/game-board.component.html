@@ -1,0 +1,217 @@
+<div class="w-full min-h-screen flex flex-col items-center justify-center p-4 font-sans text-white">
+  
+  <h1 class="text-5xl font-bold mb-4 text-blue-200" style="font-family: 'Comic Sans MS', cursive, sans-serif;">Ocean Tower Defense</h1>
+  
+  <div class="flex gap-8 items-start">
+    <!-- Game Board -->
+    <div 
+      class="relative rounded-lg shadow-2xl overflow-hidden border-4 border-blue-500 game-board"
+      (click)="onBoardClick($event)"
+      [class.cursor-pointer]="towerPlacementMode() || sellMode()">
+
+      <!-- Path -->
+      <svg class="absolute inset-0 w-full h-full pointer-events-none">
+        <path [attr.d]="pathDefinition()" stroke="#a16207" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path [attr.d]="pathDefinition()" stroke="#fde047" stroke-width="34" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      
+      <!-- Towers -->
+      @for (tower of state().towers; track tower.id) {
+        <div 
+          class="absolute w-10 h-10 rounded-full shadow-lg group"
+          [class]="'tower-' + tower.type"
+          [class.sell-candidate]="sellMode()"
+          [style.transform]="'translate(-50%, -50%)'"
+          [style.left.px]="tower.position.x"
+          [style.top.px]="tower.position.y">
+          <!-- Sell Price Indicator -->
+          @if(sellMode()){
+            <div class="absolute inset-0 flex items-center justify-center bg-black/60 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <span class="text-yellow-300 font-bold text-sm">${{ getSellPrice(tower.type) }}</span>
+            </div>
+          }
+        </div>
+        <!-- Tower Range Indicator -->
+        <div 
+          class="absolute rounded-full bg-white/10 border border-dashed border-white/30 pointer-events-none"
+          [style.width.px]="tower.range * 2"
+          [style.height.px]="tower.range * 2"
+          [style.transform]="'translate(-50%, -50%)'"
+          [style.left.px]="tower.position.x"
+          [style.top.px]="tower.position.y">
+        </div>
+      }
+
+      <!-- Enemies -->
+      @for (enemy of state().enemies; track enemy.id) {
+        <div 
+          class="absolute w-8 h-8 rounded-full"
+          [class]="'enemy-' + enemy.type"
+          [style.transform]="'translate(-50%, -50%)'"
+          [style.left.px]="enemy.position.x"
+          [style.top.px]="enemy.position.y">
+           <!-- Health Bar -->
+           <div class="absolute -top-2 w-full h-1 bg-red-800 rounded-full">
+             <div class="h-full bg-red-500 rounded-full" [style.width.%]="(enemy.health / enemy.maxHealth) * 100"></div>
+           </div>
+        </div>
+      }
+
+      <!-- Projectiles -->
+      @for (projectile of state().projectiles; track projectile.id) {
+        <div
+          class="absolute rounded-full"
+          [class]="'projectile-' + projectile.type"
+          [style.width.px]="projectile.type === 'urchin_spike' ? 6 : (projectile.type === 'sonic_punch' ? 16 : 12)"
+          [style.height.px]="projectile.type === 'urchin_spike' ? 14 : (projectile.type === 'sonic_punch' ? 16 : 12)"
+          [style.transform]="getProjectileTransform(projectile)"
+          [style.left.px]="projectile.position.x"
+          [style.top.px]="projectile.position.y">
+        </div>
+      }
+    </div>
+
+    <!-- UI Panel -->
+    <div class="w-64 flex flex-col gap-4">
+      <div class="bg-blue-800/50 backdrop-blur-sm rounded-lg p-4 border-2 border-blue-500 shadow-xl">
+        <h2 class="text-2xl font-bold text-blue-200 border-b-2 border-blue-400 pb-2 mb-3">Stats</h2>
+        <div class="flex justify-between items-center text-lg">
+          <span class="font-semibold text-blue-300">Reef Health:</span>
+          <span class="font-bold text-green-400">{{ state().health }}</span>
+        </div>
+        <div class="flex justify-between items-center text-lg">
+          <span class="font-semibold text-blue-300">Sand Dollars:</span>
+          <span class="font-bold text-yellow-300">${{ state().money }}</span>
+        </div>
+        <div class="flex justify-between items-center text-lg">
+          <span class="font-semibold text-blue-300">Wave:</span>
+          <span class="font-bold text-cyan-300">{{ state().wave }} / {{ totalWaves }}</span>
+        </div>
+      </div>
+
+      <div class="bg-blue-800/50 backdrop-blur-sm rounded-lg p-4 border-2 border-blue-500 shadow-xl">
+        <h2 class="text-2xl font-bold text-blue-200 border-b-2 border-blue-400 pb-2 mb-3">Defenses</h2>
+        <div class="grid grid-cols-2 gap-2">
+          
+          <button (click)="selectTowerToPlace('clam')" 
+            [disabled]="state().money < towerStats['clam'].cost"
+            class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
+            [class.border-yellow-400]="towerPlacementMode() === 'clam'"
+            [class.bg-blue-600]="towerPlacementMode() === 'clam'"
+            [class.border-blue-500]="towerPlacementMode() !== 'clam'"
+            [class.hover:bg-blue-700]="state().money >= towerStats['clam'].cost"
+            [class.opacity-50]="state().money < towerStats['clam'].cost"
+            [class.cursor-not-allowed]="state().money < towerStats['clam'].cost">
+            <div class="w-12 h-12 rounded-full tower-clam mb-1"></div>
+            <span class="font-semibold text-sm">Clam</span>
+            <span class="text-yellow-300 text-sm">${{towerStats['clam'].cost}}</span>
+          </button>
+
+          <button (click)="selectTowerToPlace('urchin')" 
+            [disabled]="state().money < towerStats['urchin'].cost"
+            class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
+            [class.border-yellow-400]="towerPlacementMode() === 'urchin'"
+            [class.bg-blue-600]="towerPlacementMode() === 'urchin'"
+            [class.border-blue-500]="towerPlacementMode() !== 'urchin'"
+            [class.hover:bg-blue-700]="state().money >= towerStats['urchin'].cost"
+            [class.opacity-50]="state().money < towerStats['urchin'].cost"
+            [class.cursor-not-allowed]="state().money < towerStats['urchin'].cost">
+            <div class="w-12 h-12 rounded-full tower-urchin mb-1"></div>
+            <span class="font-semibold text-sm">Urchin</span>
+            <span class="text-yellow-300 text-sm">${{towerStats['urchin'].cost}}</span>
+          </button>
+
+          <button (click)="selectTowerToPlace('eel')" 
+            [disabled]="state().money < towerStats['eel'].cost"
+            class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
+            [class.border-yellow-400]="towerPlacementMode() === 'eel'"
+            [class.bg-blue-600]="towerPlacementMode() === 'eel'"
+            [class.border-blue-500]="towerPlacementMode() !== 'eel'"
+            [class.hover:bg-blue-700]="state().money >= towerStats['eel'].cost"
+            [class.opacity-50]="state().money < towerStats['eel'].cost"
+            [class.cursor-not-allowed]="state().money < towerStats['eel'].cost">
+            <div class="w-12 h-12 rounded-full tower-eel mb-1"></div>
+            <span class="font-semibold text-sm">Eel</span>
+            <span class="text-yellow-300 text-sm">${{towerStats['eel'].cost}}</span>
+          </button>
+
+          <button (click)="selectTowerToPlace('mantis_shrimp')" 
+            [disabled]="state().money < towerStats['mantis_shrimp'].cost"
+            class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
+            [class.border-yellow-400]="towerPlacementMode() === 'mantis_shrimp'"
+            [class.bg-blue-600]="towerPlacementMode() === 'mantis_shrimp'"
+            [class.border-blue-500]="towerPlacementMode() !== 'mantis_shrimp'"
+            [class.hover:bg-blue-700]="state().money >= towerStats['mantis_shrimp'].cost"
+            [class.opacity-50]="state().money < towerStats['mantis_shrimp'].cost"
+            [class.cursor-not-allowed]="state().money < towerStats['mantis_shrimp'].cost">
+            <div class="w-12 h-12 rounded-full tower-mantis_shrimp mb-1"></div>
+            <span class="font-semibold text-sm">Mantis Shrimp</span>
+            <span class="text-yellow-300 text-sm">${{towerStats['mantis_shrimp'].cost}}</span>
+          </button>
+
+        </div>
+      </div>
+      
+      <div class="flex flex-col gap-2">
+        @if (state().gameStatus === 'idle' && state().wave < totalWaves) {
+          @if (state().wave > 0 && state().lastRoundBonus) {
+              <div class="text-center p-2 bg-green-800/50 rounded-lg">
+                  <p class="text-lg font-bold text-green-300">Wave {{ state().wave }} Complete!</p>
+                  <p class="text-md text-yellow-300">Bonus: +${{ state().lastRoundBonus }}</p>
+              </div>
+          }
+          <button 
+            (click)="startWave()"
+            class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg text-xl shadow-lg transition-transform transform hover:scale-105">
+              Start Wave {{ state().wave + 1 }}
+          </button>
+        }
+        @if(state().gameStatus === 'wave-in-progress'){
+          <div class="flex flex-col items-center gap-2 text-center">
+            <p class="font-bold text-xl text-cyan-300 animate-pulse">Wave in Progress...</p>
+            <button 
+                (click)="toggleSpeed()"
+                class="w-full font-bold py-2 px-4 rounded-lg text-lg shadow-lg transition-transform transform hover:scale-105"
+                [class.bg-blue-500]="state().gameSpeed === 1"
+                [class.hover:bg-blue-600]="state().gameSpeed === 1"
+                [class.bg-yellow-400]="state().gameSpeed > 1"
+                [class.hover:bg-yellow-500]="state().gameSpeed > 1"
+                [class.text-white]="state().gameSpeed === 1"
+                [class.text-blue-900]="state().gameSpeed > 1">
+                Speed: {{ state().gameSpeed }}x
+            </button>
+          </div>
+        }
+        @if(state().gameStatus !== 'game-over' && state().gameStatus !== 'victory' && state().towers.length > 0) {
+          <button (click)="toggleSellMode()"
+            class="w-full text-white font-bold py-2 px-4 rounded-lg text-lg shadow-lg transition-all"
+            [class.bg-red-600]="sellMode()"
+            [class.hover:bg-red-700]="sellMode()"
+            [class.bg-yellow-500]="!sellMode()"
+            [class.hover:bg-yellow-600]="!sellMode()">
+            {{ sellMode() ? 'Cancel Sell' : 'Sell Tower ($)' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal -->
+  @if(state().gameStatus === 'game-over' || state().gameStatus === 'victory') {
+    <div class="absolute inset-0 bg-black/70 flex items-center justify-center">
+      <div class="bg-blue-800 rounded-lg p-8 text-center shadow-2xl border-4 border-blue-500">
+        @if (state().gameStatus === 'game-over') {
+          <h2 class="text-6xl font-bold text-red-500 mb-4">Game Over</h2>
+          <p class="text-xl text-blue-200">The creatures have overwhelmed your reef!</p>
+        } @else {
+          <h2 class="text-6xl font-bold text-green-400 mb-4">Victory!</h2>
+          <p class="text-xl text-blue-200">You have successfully defended the reef!</p>
+          @if (state().lastRoundBonus) {
+            <p class="mt-4 text-lg text-yellow-300">Final Wave Bonus: +${{ state().lastRoundBonus }}</p>
+          }
+        }
+      </div>
+    </div>
+  }
+
+</div>
