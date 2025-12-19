@@ -19,6 +19,7 @@ export class GameService {
     waveSpawning: null,
     gameSpeed: 1,
     lastRoundBonus: null,
+    sandboxMode: false,
   });
 
   public readonly state = this._state.asReadonly();
@@ -60,7 +61,7 @@ export class GameService {
 
   placeTower(position: Vector2D, towerType: string) {
       const stats = TOWER_STATS[towerType];
-      if (this.state().money < stats.cost) return;
+      if (!this.state().sandboxMode && this.state().money < stats.cost) return;
 
       const newTower: Tower = {
         ...(stats as Omit<Tower, 'id' | 'position' | 'cooldown' | 'targetId'>),
@@ -72,7 +73,7 @@ export class GameService {
 
       this._state.update(s => ({
         ...s,
-        money: s.money - stats.cost,
+        money: s.sandboxMode ? s.money : s.money - stats.cost,
         towers: [...s.towers, newTower],
       }));
   }
@@ -85,7 +86,7 @@ export class GameService {
       }
 
       const sellPrice = Math.floor(TOWER_STATS[towerToSell.type].cost * 0.75);
-      const newMoney = s.money + sellPrice;
+      const newMoney = s.sandboxMode ? s.money : s.money + sellPrice;
       const remainingTowers = s.towers.filter(t => t.id !== towerId);
 
       return {
@@ -101,6 +102,19 @@ export class GameService {
       ...s,
       gameSpeed: s.gameSpeed === 1 ? 2 : 1,
     }));
+  }
+
+  toggleSandboxMode() {
+    this._state.update(s => {
+        if (s.wave === 0 && !s.sandboxMode) { // Can only be enabled once, before game starts
+            return {
+                ...s,
+                sandboxMode: true,
+                money: 999999,
+            };
+        }
+        return s;
+    });
   }
 
   private gameLoop(timestamp: number) {
@@ -294,7 +308,7 @@ export class GameService {
       this._state.update(s => {
           if (s.gameStatus === 'wave-in-progress' && s.enemies.length === 0 && s.waveSpawning?.spawned === s.waveSpawning?.total) {
               const bonus = 100 + s.wave * 10;
-              const newMoney = s.money + bonus;
+              const newMoney = s.sandboxMode ? s.money : s.money + bonus;
 
               if (s.wave >= WAVES.length) {
                   return { 
