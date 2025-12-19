@@ -81,7 +81,13 @@
         </div>
         <div class="flex justify-between items-center text-lg">
           <span class="font-semibold text-blue-300">Sand Dollars:</span>
-          <span class="font-bold text-yellow-300">${{ state().money }}</span>
+          <span class="font-bold text-yellow-300 text-2xl">
+            @if(state().sandboxMode) {
+              <span>&infin;</span>
+            } @else {
+              <span>${{ state().money }}</span>
+            }
+          </span>
         </div>
         <div class="flex justify-between items-center text-lg">
           <span class="font-semibold text-blue-300">Wave:</span>
@@ -94,56 +100,56 @@
         <div class="grid grid-cols-2 gap-2">
           
           <button (click)="selectTowerToPlace('clam')" 
-            [disabled]="state().money < towerStats['clam'].cost"
+            [disabled]="!state().sandboxMode && state().money < towerStats['clam'].cost"
             class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
             [class.border-yellow-400]="towerPlacementMode() === 'clam'"
             [class.bg-blue-600]="towerPlacementMode() === 'clam'"
             [class.border-blue-500]="towerPlacementMode() !== 'clam'"
-            [class.hover:bg-blue-700]="state().money >= towerStats['clam'].cost"
-            [class.opacity-50]="state().money < towerStats['clam'].cost"
-            [class.cursor-not-allowed]="state().money < towerStats['clam'].cost">
+            [class.hover:bg-blue-700]="state().sandboxMode || state().money >= towerStats['clam'].cost"
+            [class.opacity-50]="!state().sandboxMode && state().money < towerStats['clam'].cost"
+            [class.cursor-not-allowed]="!state().sandboxMode && state().money < towerStats['clam'].cost">
             <div class="w-12 h-12 rounded-full tower-clam mb-1"></div>
             <span class="font-semibold text-sm">Clam</span>
             <span class="text-yellow-300 text-sm">${{towerStats['clam'].cost}}</span>
           </button>
 
           <button (click)="selectTowerToPlace('urchin')" 
-            [disabled]="state().money < towerStats['urchin'].cost"
+            [disabled]="!state().sandboxMode && state().money < towerStats['urchin'].cost"
             class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
             [class.border-yellow-400]="towerPlacementMode() === 'urchin'"
             [class.bg-blue-600]="towerPlacementMode() === 'urchin'"
             [class.border-blue-500]="towerPlacementMode() !== 'urchin'"
-            [class.hover:bg-blue-700]="state().money >= towerStats['urchin'].cost"
-            [class.opacity-50]="state().money < towerStats['urchin'].cost"
-            [class.cursor-not-allowed]="state().money < towerStats['urchin'].cost">
+            [class.hover:bg-blue-700]="state().sandboxMode || state().money >= towerStats['urchin'].cost"
+            [class.opacity-50]="!state().sandboxMode && state().money < towerStats['urchin'].cost"
+            [class.cursor-not-allowed]="!state().sandboxMode && state().money < towerStats['urchin'].cost">
             <div class="w-12 h-12 rounded-full tower-urchin mb-1"></div>
             <span class="font-semibold text-sm">Urchin</span>
             <span class="text-yellow-300 text-sm">${{towerStats['urchin'].cost}}</span>
           </button>
 
           <button (click)="selectTowerToPlace('eel')" 
-            [disabled]="state().money < towerStats['eel'].cost"
+            [disabled]="!state().sandboxMode && state().money < towerStats['eel'].cost"
             class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
             [class.border-yellow-400]="towerPlacementMode() === 'eel'"
             [class.bg-blue-600]="towerPlacementMode() === 'eel'"
             [class.border-blue-500]="towerPlacementMode() !== 'eel'"
-            [class.hover:bg-blue-700]="state().money >= towerStats['eel'].cost"
-            [class.opacity-50]="state().money < towerStats['eel'].cost"
-            [class.cursor-not-allowed]="state().money < towerStats['eel'].cost">
+            [class.hover:bg-blue-700]="state().sandboxMode || state().money >= towerStats['eel'].cost"
+            [class.opacity-50]="!state().sandboxMode && state().money < towerStats['eel'].cost"
+            [class.cursor-not-allowed]="!state().sandboxMode && state().money < towerStats['eel'].cost">
             <div class="w-12 h-12 rounded-full tower-eel mb-1"></div>
             <span class="font-semibold text-sm">Eel</span>
             <span class="text-yellow-300 text-sm">${{towerStats['eel'].cost}}</span>
           </button>
 
           <button (click)="selectTowerToPlace('mantis_shrimp')" 
-            [disabled]="state().money < towerStats['mantis_shrimp'].cost"
+            [disabled]="!state().sandboxMode && state().money < towerStats['mantis_shrimp'].cost"
             class="flex flex-col items-center p-2 rounded-md border-2 transition-all duration-200"
             [class.border-yellow-400]="towerPlacementMode() === 'mantis_shrimp'"
             [class.bg-blue-600]="towerPlacementMode() === 'mantis_shrimp'"
             [class.border-blue-500]="towerPlacementMode() !== 'mantis_shrimp'"
-            [class.hover:bg-blue-700]="state().money >= towerStats['mantis_shrimp'].cost"
-            [class.opacity-50]="state().money < towerStats['mantis_shrimp'].cost"
-            [class.cursor-not-allowed]="state().money < towerStats['mantis_shrimp'].cost">
+            [class.hover:bg-blue-700]="state().sandboxMode || state().money >= towerStats['mantis_shrimp'].cost"
+            [class.opacity-50]="!state().sandboxMode && state().money < towerStats['mantis_shrimp'].cost"
+            [class.cursor-not-allowed]="!state().sandboxMode && state().money < towerStats['mantis_shrimp'].cost">
             <div class="w-12 h-12 rounded-full tower-mantis_shrimp mb-1"></div>
             <span class="font-semibold text-sm">Mantis Shrimp</span>
             <span class="text-yellow-300 text-sm">${{towerStats['mantis_shrimp'].cost}}</span>
@@ -153,6 +159,18 @@
       </div>
       
       <div class="flex flex-col gap-2">
+        @if (state().gameStatus === 'idle' && state().wave === 0) {
+          <button (click)="toggleSandbox()"
+              [disabled]="state().sandboxMode"
+              class="w-full font-bold py-2 px-4 rounded-lg text-lg shadow-lg transition-all"
+              [class.bg-purple-600]="!state().sandboxMode"
+              [class.hover:bg-purple-700]="!state().sandboxMode"
+              [class.bg-purple-900]="state().sandboxMode"
+              [class.opacity-70]="state().sandboxMode"
+              [class.cursor-not-allowed]="state().sandboxMode">
+              {{ state().sandboxMode ? 'Sandbox Active' : 'Enable Sandbox' }}
+          </button>
+        }
         @if (state().gameStatus === 'idle' && state().wave < totalWaves) {
           @if (state().wave > 0 && state().lastRoundBonus) {
               <div class="text-center p-2 bg-green-800/50 rounded-lg">

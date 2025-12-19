@@ -50,4 +50,5 @@ export interface GameState {
   } | null;
   gameSpeed: number;
   lastRoundBonus: number | null;
+  sandboxMode: boolean;
 }

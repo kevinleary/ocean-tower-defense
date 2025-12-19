@@ -122,6 +122,10 @@ export class GameBoardComponent {
     this.towerPlacementMode.set(null); // Ensure we're not in placement mode
   }
 
+  toggleSandbox() {
+    this.gameService.toggleSandboxMode();
+  }
+
   selectTowerToPlace(type: string) {
     if (this.state().gameStatus === 'game-over' || this.state().gameStatus === 'victory') return;
     
@@ -131,7 +135,7 @@ export class GameBoardComponent {
       this.towerPlacementMode.set(null);
       return;
     }
-    if (this.state().money >= this.towerStats[type].cost) {
+    if (this.state().sandboxMode || this.state().money >= this.towerStats[type].cost) {
       this.towerPlacementMode.set(type);
     }
   }
